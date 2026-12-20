@@ -5,8 +5,10 @@ import api from "../../services/api.js";
 export const createURL = createAsyncThunk(
     "url/createURL",
     async (data, thunkAPI) => {
+        const tokenCheck = localStorage.getItem("token");
+        const url = tokenCheck ? 'shorten' : 'shortenNoAuth';
         try {
-            const response = await api.post("url/shorten", {longUrl : data});
+            const response = await api.post(`url/${url}`, {longUrl : data});
             return response.data; // Always return response.data
         } catch (err) {
             return thunkAPI.rejectWithValue(
@@ -15,6 +17,7 @@ export const createURL = createAsyncThunk(
         }
     }
 );
+
 
 // create QR code 
 export const createQR = createAsyncThunk(
@@ -52,7 +55,7 @@ export const deleteURL = createAsyncThunk(
     "url/deleteURL",
     async (id, thunkAPI) => {
         try {
-            await api.delete(`/url/deleteUrl/${id}`);
+            await api.delete(`/url/${id}`);
             return id; // return id to remove from state
         } catch (err) {
             return thunkAPI.rejectWithValue(

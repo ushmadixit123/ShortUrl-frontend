@@ -1,230 +1,157 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-    Box,
-    Card,
-    CardContent,
-    Typography,
-    Grid,
-    ToggleButton,
-    ToggleButtonGroup,
-    CircularProgress,
-    List,
-    ListItem,
-    ListItemText,
-    Divider,
-    Tooltip
+  Box, Card, CircularProgress, Divider, List, ListItem, ListItemText,
+  ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from "@mui/material";
-import { fetchAnalytics } from "../redux/slices/analyticSlice.js";
-
-
+import { useTheme } from "@mui/material/styles";
 import {
-    LineChart,
-    Line,
-    XAxis,
-    YAxis,
-    Tooltip as RechartTooltip,
-    ResponsiveContainer,
-    BarChart,
-    Bar,
-    CartesianGrid,
+  Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer,
+  Tooltip as RechartTooltip, XAxis, YAxis,
 } from "recharts";
-
 import { useDispatch, useSelector } from "react-redux";
+import { fetchAnalytics } from "../redux/slices/analyticSlice.js";
+import { displayLink } from "../utils/links";
+
+const Empty = ({ text }) => (
+  <Box sx={{ height: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <Typography color="text.secondary">{text}</Typography>
+  </Box>
+);
+
+const Kpi = ({ label, value }) => (
+  <Card sx={{ p: 2.5 }}>
+    <Typography variant="body2" color="text.secondary">{label}</Typography>
+    <Typography variant="h4" component="p" sx={{ fontSize: 28, mt: 0.5 }}>{value}</Typography>
+  </Card>
+);
 
 const AnalyticsPage = () => {
-    const glassCard = {
-        background: "rgba(255, 255, 255, 0.75)",
-        backdropFilter: "blur(10px)",
-        borderRadius: "20px",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
-        padding: 1,
-    };
-    const {
-        clickTrend,
-        topLinks,
-        recentActivity,
-        mostClickedLink,
-        loading,
-    } = useSelector((state) => state.analytics);
+  const theme = useTheme();
+  const dispatch = useDispatch();
+  const { clickTrend, topLinks, recentActivity, mostClickedLink, loading } = useSelector((state) => state.analytics);
+  const [view, setView] = useState("daily");
 
-    const [view, setView] = useState("daily");
-    const dispatch = useDispatch();
-    useEffect(() => {
-        dispatch(fetchAnalytics());
-    }, [dispatch]);
+  useEffect(() => {
+    dispatch(fetchAnalytics());
+  }, [dispatch]);
 
+  const series = useMemo(() => clickTrend?.[view] || [], [clickTrend, view]);
+  const totalClicks = series.reduce((sum, p) => sum + (p.clicks || 0), 0);
+  const bestPoint = series.reduce((best, p) => ((p.clicks || 0) > (best?.clicks || 0) ? p : best), null);
 
-    const handleChange = (event, newView) => {
-        if (newView) setView(newView);
-    };
+  const axis = { tick: { fill: theme.palette.text.secondary, fontSize: 12 }, stroke: theme.palette.divider };
+  const tooltipStyle = {
+    contentStyle: { background: theme.palette.background.paper, border: `1px solid ${theme.palette.divider}`, borderRadius: 8 },
+    labelStyle: { color: theme.palette.text.primary },
+    itemStyle: { color: theme.palette.text.primary },
+  };
 
-    if (loading) {
-        return (
-            <Box textAlign="center" mt={5}>
-                <CircularProgress />
-            </Box>
-        );
-    }
-
+  if (loading) {
     return (
-        <Box
-            sx={{
-                minHeight: "100vh",
-                p: 4,
-                //   backgroundImage: `url(${dashboard})`,
-                backgroundSize: "cover",
-                backgroundPosition: "center",
-                backdropFilter: "blur(4px)",
-            }}
-        >
-            <Typography
-                variant="h4"
-                gutterBottom
-                sx={{
-                    fontWeight: 600,
-                    color: "#1e3a5f",
-                    mb: 4,
-                }}
-            >
-                Analytics Dashboard
-            </Typography>
-
-            <Grid container spacing={3}>
-                {/* Click Trend */}
-                <Grid item xs={12} md={8}>
-                    <Card sx={glassCard}>
-                        <CardContent>
-                            <Box
-                                display="flex"
-                                justifyContent="space-between"
-                                alignItems="center"
-                                mb={2}
-                            >
-                                <Typography variant="h6">Click Trend</Typography>
-
-                                <ToggleButtonGroup
-                                    value={view}
-                                    exclusive
-                                    onChange={handleChange}
-                                    size="small"
-                                >
-                                    <ToggleButton value="daily">Daily</ToggleButton>
-                                    <ToggleButton value="weekly">Weekly</ToggleButton>
-                                </ToggleButtonGroup>
-                            </Box>
-
-                            <ResponsiveContainer width="100%" height={260}>
-                                <LineChart data={clickTrend?.[view]}>
-                                    <CartesianGrid strokeDasharray="3 3" />
-                                    <XAxis dataKey="date" />
-                                    <YAxis />
-                                    <RechartTooltip />
-                                    <Line
-                                        type="monotone"
-                                        dataKey="clicks"
-                                        stroke="#4fa3ff"
-                                        strokeWidth={3}
-                                        dot={{ r: 4 }}
-                                    />
-                                </LineChart>
-                            </ResponsiveContainer>
-                        </CardContent>
-                    </Card>
-                </Grid>
-                {/* Recent Activity */}
-                <Grid item xs={12} md={6} >
-                    <Card sx={glassCard}>
-                        <CardContent>
-                            <Typography variant="h6" gutterBottom>
-                                Recent Click Activity
-                            </Typography>
-
-                            <List sx={{height : "260px"}}>
-                                {recentActivity?.slice(0, 4).map((activity, index) => (
-                                    <React.Fragment key={index}>
-                                        <ListItem >
-                                            <ListItemText
-                                                primary={`https://miniurl-backend.onrender.com/url/${activity.shortUrl}`}
-                                                secondary={new Date(activity.timestamp).toLocaleString()}
-                                            />
-                                        </ListItem>
-                                        {index !== 3 && <Divider />}
-                                    </React.Fragment>
-                                ))}
-                            </List>
-                        </CardContent>
-                    </Card>
-                </Grid>
-
-                {/* Top Performing */}
-                <Grid item xs={12} md={6} sx={{height : "290px"}}>
-                    <Card sx={glassCard} >
-                        <CardContent>
-                            <Typography variant="h6" gutterBottom>
-                                Top Performing Links
-                            </Typography>
-
-                            <ResponsiveContainer width="100%" height={220}>
-                                <BarChart data={topLinks}>
-                                    <CartesianGrid strokeDasharray="3 3" />
-                                    <XAxis dataKey="shortUrl" hide />
-                                    <YAxis />
-                                    <RechartTooltip />
-                                    <Bar dataKey="clicks" fill="#6bcf8b" radius={[8, 8, 0, 0]} />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </CardContent>
-                    </Card>
-                </Grid>
-
-                {/* Most Clicked */}
-                <Grid item xs={12} md={4} sm={4} maxWidth={"50%"}>
-                    <Card sx={glassCard}>
-                        <CardContent>
-                            <Typography variant="h6" gutterBottom>
-                                Most Clicked Link
-                            </Typography>
-
-                            {mostClickedLink && (
-                                <>
-                                    <Tooltip title={mostClickedLink.longUrl} arrow>
-                                        <Typography
-                                            variant="body2"
-                                            sx={{
-                                                opacity: 0.7,
-                                                whiteSpace: "nowrap",
-                                                overflow: "hidden",
-                                                textOverflow: "ellipsis",
-                                                maxWidth: "50%",
-                                                cursor: "pointer",
-                                            }}
-                                        >
-                                            <strong>Long URL:</strong> {mostClickedLink.longUrl}
-                                        </Typography>
-                                    </Tooltip>
-                                    <Typography
-                                        variant="body2"
-                                        sx={{ wordBreak: "break-all", opacity: 0.7 }}
-                                    >
-                                        {console.log(mostClickedLink)}
-                                        <strong>Short URL</strong> : {`https://miniurl-backend.onrender.com/url/${mostClickedLink.shortUrl}`}
-                                    </Typography>
-
-                                    <Typography variant="h4" mt={2} fontWeight={600}>
-                                        {mostClickedLink.clicks} Clicks
-                                    </Typography>
-                                </>
-                            )}
-                        </CardContent>
-                    </Card>
-                </Grid>
-
-
-
-
-            </Grid>
-        </Box>
+      <Box sx={{ textAlign: "center", mt: 8 }}>
+        <CircularProgress aria-label="Loading analytics" />
+      </Box>
     );
+  }
+
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+      <Box>
+        <Typography variant="h5" component="h1">Analytics</Typography>
+        <Typography variant="body2" color="text.secondary">See which links bring in clicks.</Typography>
+      </Box>
+
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" } }}>
+        <Kpi label={`Clicks (${view})`} value={totalClicks} />
+        <Kpi label="Best period" value={bestPoint ? `${bestPoint.clicks} on ${bestPoint.date}` : "No data"} />
+        <Kpi label="Top link clicks" value={mostClickedLink?.clicks ?? 0} />
+      </Box>
+
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "2fr 1fr" } }}>
+        <Card sx={{ p: 2.5 }}>
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+            <Typography variant="h6" component="h2">Click trend</Typography>
+            <ToggleButtonGroup value={view} exclusive size="small" onChange={(_, v) => v && setView(v)} aria-label="Trend period">
+              <ToggleButton value="daily">Daily</ToggleButton>
+              <ToggleButton value="weekly">Weekly</ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+          {series.length === 0 ? (
+            <Empty text="No clicks yet" />
+          ) : (
+            <ResponsiveContainer width="100%" height={260}>
+              <LineChart data={series}>
+                <CartesianGrid stroke={theme.palette.divider} strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="date" {...axis} />
+                <YAxis allowDecimals={false} {...axis} />
+                <RechartTooltip {...tooltipStyle} />
+                <Line type="monotone" dataKey="clicks" stroke={theme.palette.primary.main} strokeWidth={3} dot={{ r: 4 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </Card>
+
+        <Card sx={{ p: 2.5 }}>
+          <Typography variant="h6" component="h2" sx={{ mb: 2 }}>Top links</Typography>
+          {!topLinks?.length ? (
+            <Empty text="No links yet" />
+          ) : (
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={topLinks} layout="vertical" margin={{ left: 8 }}>
+                <XAxis type="number" hide />
+                <YAxis type="category" dataKey="shortUrl" width={80} {...axis} />
+                <RechartTooltip {...tooltipStyle} cursor={{ fill: theme.palette.action.selected }} />
+                <Bar dataKey="clicks" fill={theme.palette.primary.main} radius={[0, 6, 6, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </Card>
+      </Box>
+
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "2fr 1fr" } }}>
+        <Card sx={{ p: 2.5 }}>
+          <Typography variant="h6" component="h2">Recent activity</Typography>
+          {!recentActivity?.length ? (
+            <Empty text="No clicks yet" />
+          ) : (
+            <List disablePadding>
+              {recentActivity.slice(0, 4).map((activity, index, arr) => (
+                <React.Fragment key={index}>
+                  <ListItem disableGutters>
+                    <ListItemText
+                      primary={displayLink(activity.shortUrl)}
+                      secondary={new Date(activity.timestamp).toLocaleString()}
+                      primaryTypographyProps={{ sx: { fontWeight: 600, color: "primary.main", fontSize: 14 } }}
+                    />
+                  </ListItem>
+                  {index !== arr.length - 1 && <Divider />}
+                </React.Fragment>
+              ))}
+            </List>
+          )}
+        </Card>
+
+        <Card sx={{ p: 2.5 }}>
+          <Typography variant="h6" component="h2" sx={{ mb: 2 }}>Most clicked link</Typography>
+          {mostClickedLink ? (
+            <>
+              <Typography sx={{ fontWeight: 600, color: "primary.main", wordBreak: "break-all", fontSize: 14 }}>
+                {displayLink(mostClickedLink.shortUrl)}
+              </Typography>
+              <Tooltip title={mostClickedLink.longUrl} arrow>
+                <Typography variant="body2" color="text.secondary" noWrap sx={{ mt: 0.5 }}>
+                  {mostClickedLink.longUrl}
+                </Typography>
+              </Tooltip>
+              <Typography variant="h4" component="p" sx={{ mt: 2 }}>{mostClickedLink.clicks} clicks</Typography>
+            </>
+          ) : (
+            <Empty text="No clicks yet" />
+          )}
+        </Card>
+      </Box>
+    </Box>
+  );
 };
 
 export default AnalyticsPage;

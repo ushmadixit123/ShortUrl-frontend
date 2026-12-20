@@ -1,167 +1,142 @@
 import { useState } from "react";
 import {
-  Card,
-  CardContent,
-  TextField,
-  Button,
-  Typography,
-  IconButton,
-  InputAdornment,
-  CircularProgress,
+  Alert, Box, Button, Card, CircularProgress, InputAdornment, TextField, Typography,
 } from "@mui/material";
+import LinkIcon from "@mui/icons-material/Link";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import CheckIcon from "@mui/icons-material/Check";
 import { useDispatch, useSelector } from "react-redux";
 import { createURL } from "../redux/slices/urlSlice";
-import LinkIcon from "@mui/icons-material/Link";
-import ShortTextIcon from "@mui/icons-material/ShortText";
 
-const UrlForm = () => {
+// compact = false: home page hero. compact = true: card used inside the dashboard.
+const UrlForm = ({ compact = false }) => {
+  const { loading } = useSelector((state) => state.url);
   const [longUrl, setLongUrl] = useState("");
+  const [shortUrl, setShortUrl] = useState("");
   const [copied, setCopied] = useState(false);
-
+  const [error, setError] = useState("");
   const dispatch = useDispatch();
 
-  // ✅ Get data from Redux
-  const { shortUrl, loading } = useSelector((state) => state.url);
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setCopied(false);
+    setError("");
 
-    dispatch(createURL(longUrl));  // 🔥 dispatch instead of API call
+    const result = await dispatch(createURL(longUrl));
+
+    if (createURL.fulfilled.match(result)) {
+      setShortUrl(result.payload.shortUrl); // adjust according to API response
+    } else {
+      setShortUrl("");
+      setError(
+        typeof result.payload === "string"
+          ? result.payload
+          : "We could not shorten that link. Check the URL and try again."
+      );
+    }
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(shortUrl);
-    setCopied(true);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(shortUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Copy failed. Select the link and copy it manually.");
+    }
   };
+
+  const form = (
+    <Box sx={{ width: "100%" }}>
+      <Box
+        component="form"
+        onSubmit={handleSubmit}
+        sx={{ display: "flex", gap: 1.5, flexDirection: { xs: "column", sm: "row" } }}
+      >
+        <TextField
+          fullWidth
+          required
+          type="url"
+          placeholder="Paste your long URL here"
+          value={longUrl}
+          onChange={(e) => setLongUrl(e.target.value)}
+          disabled={loading}
+          inputProps={{ "aria-label": "Long URL" }}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <LinkIcon fontSize="small" />
+              </InputAdornment>
+            ),
+          }}
+        />
+        <Button type="submit" variant="contained" disabled={loading} sx={{ flexShrink: 0, minWidth: 140 }}>
+          {loading ? <CircularProgress size={20} color="inherit" /> : "Shorten"}
+        </Button>
+      </Box>
+
+      {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+
+      {shortUrl && (
+        <Box
+          sx={{
+            mt: 2, p: 1.5, pl: 2, display: "flex", alignItems: "center",
+            justifyContent: "space-between", gap: 2,
+            border: 1, borderColor: "divider", borderRadius: 1,
+          }}
+        >
+          <Typography
+            component="a"
+            href={shortUrl}
+            target="_blank"
+            rel="noreferrer"
+            sx={{ fontWeight: 700, color: "primary.main", textDecoration: "none", wordBreak: "break-all", textAlign: "left" }}
+          >
+            {shortUrl}
+          </Typography>
+          <Button
+            variant="outlined"
+            onClick={handleCopy}
+            startIcon={copied ? <CheckIcon /> : <ContentCopyIcon />}
+            sx={{ flexShrink: 0 }}
+          >
+            {copied ? "Copied" : "Copy"}
+          </Button>
+        </Box>
+      )}
+    </Box>
+  );
+
+  if (compact) {
+    return (
+      <Card sx={{ p: 2.5 }}>
+        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>Shorten a link</Typography>
+        {form}
+      </Card>
+    );
+  }
 
   return (
-  <div
-    style={{
-      minHeight: "70vh",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      background: "transparent",
-    }}
-  >
-    <Card
+    <Box
+      component="section"
       sx={{
-        width: 450,
-        borderRadius: 4,
-        p: 3,
-        background: "linear-gradient(145deg, #f8fbff, #e6eef8)",
-        boxShadow: "0 10px 30px rgba(0,0,0,0.1)",
+        bgcolor: "action.selected", px: 2, py: { xs: 6, md: 10 },
+        display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 2.5,
       }}
     >
-      <CardContent>
-        <Typography
-          variant="h5"
-          align="center"
-          gutterBottom
-          sx={{ fontWeight: 600 }}
-        >
-          Create Your Short URL
-        </Typography>
-
-        <form onSubmit={handleSubmit}>
-          <TextField
-  fullWidth
-  placeholder="Enter your long URL"
-  margin="normal"
-  value={longUrl}
-  onChange={(e) => setLongUrl(e.target.value)}
-  required
-  disabled={loading}
-  InputProps={{
-    startAdornment: (
-      <InputAdornment position="start">
-        <LinkIcon fontSize="small" sx={{ color: "#64748b" }} />
-      </InputAdornment>
-    ),
-  }}
-  sx={{
-    backgroundColor: "#f3f6fb",
-    borderRadius: 2,
-  }}
-/>
-
-          <TextField
-  fullWidth
-  placeholder="Your short URL will appear here"
-  margin="normal"
-  value={shortUrl || ""}
-  InputProps={{
-    readOnly: true,
-    startAdornment: (
-      <InputAdornment position="start">
-        <ShortTextIcon fontSize="small" sx={{ color: "#64748b" }} />
-      </InputAdornment>
-    ),
-    endAdornment:
-      shortUrl && (
-        <InputAdornment position="end">
-          <IconButton onClick={handleCopy}>
-            <ContentCopyIcon
-              sx={{
-                color: copied ? "#16a34a" : "#64748b",
-              }}
-            />
-          </IconButton>
-        </InputAdornment>
-      ),
-  }}
-  sx={{
-    backgroundColor: "#f3f6fb",
-    borderRadius: 2,
-  }}
-/>
-
-          {/* Premium Button */}
-          <Button
-            fullWidth
-            variant="contained"
-            type="submit"
-            disabled={loading}
-            sx={{
-              mt: 3,
-              borderRadius: "12px",
-              py: 1.3,
-              fontWeight: 700,
-              letterSpacing: 0.5,
-              textTransform: "none",
-              fontSize: "15px",
-              background: "linear-gradient(90deg, #3b82f6, #2563eb)",
-              boxShadow: "0 6px 18px rgba(37,99,235,0.35)",
-              transition: "all 0.3s ease",
-              "&:hover": {
-                transform: "translateY(-3px)",
-                boxShadow:
-                  "0 12px 25px rgba(37,99,235,0.5)",
-                background:
-                  "linear-gradient(90deg, #2563eb, #1d4ed8)",
-              },
-            }}
-          >
-            {loading ? (
-              <>
-                <CircularProgress
-                  size={20}
-                  sx={{ mr: 1 }}
-                  color="inherit"
-                />
-                Generating...
-              </>
-            ) : (
-              "Generate Short URL"
-            )}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
-  </div>
-);
+      <Typography
+        variant="h2"
+        component="h1"
+        sx={{ fontSize: { xs: 34, md: 52 }, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}
+      >
+        Short links that show you what works
+      </Typography>
+      <Typography color="text.secondary" sx={{ fontSize: { xs: 16, md: 18 }, maxWidth: 560 }}>
+        Shorten, share and track every link and QR code from one place.
+      </Typography>
+      <Card sx={{ width: "100%", maxWidth: 720, p: 1.5, mt: 2, textAlign: "left" }}>{form}</Card>
+    </Box>
+  );
 };
 
 export default UrlForm;

@@ -1,33 +1,23 @@
-// layouts/PublicLayout.jsx
-import React from "react";
-import { Outlet } from "react-router-dom";
-import Header from "../components/Header";
+import { Outlet, useLocation } from "react-router-dom";
 import { Box } from "@mui/material";
-import dashboard from "../assets/dashboard.png";
+import Header from "../components/Header";
 import Footer from "../components/Footer";
 import Features from "../components/Features";
 
 const PublicLayout = () => {
-    return (
-        <>
-            <Box sx={{
-                // display: "flex",
-                minHeight: "100vh",
-                backgroundImage: `url(${dashboard})`,
-                backgroundSize: "cover",        // fills entire screen
-                backgroundRepeat: "no-repeat",  // prevents tiling
-                backgroundPosition: "center",   // keeps image centered
-                paddingBottom:"100px"
-            }}>
-                <Header />
-                <Outlet />  
-                <Features />              
+  const { pathname } = useLocation();
+  const isHome = pathname === "/";
 
-            </Box>
-            <Footer />
-
-        </>
-    );
+  return (
+    <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column", bgcolor: "background.default" }}>
+      <Header />
+      <Box component="main" sx={{ flex: 1, display: "flex", flexDirection: "column" }}>
+        <Outlet />
+        {isHome && <Features />}
+      </Box>
+      <Footer />
+    </Box>
+  );
 };
 
 export default PublicLayout;

@@ -1,105 +1,61 @@
-import { Grid, Typography, Box, Card } from "@mui/material";
+import { Box, Card, Typography } from "@mui/material";
 import SpeedIcon from "@mui/icons-material/Speed";
 import SecurityIcon from "@mui/icons-material/Security";
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
 import UpdateIcon from "@mui/icons-material/Update";
 
-const Features = () => {
-  return (
-    <Box
-      sx={{
-        width: "70%",
-        mt: 10,
-        px: { xs: 10, md: 25 },
-      }}
-    >
-      <Typography
-        variant="h4"
-        align="center"
-        fontWeight={700}
-        sx={{ mb: 6 }}
-      >
-        Why Choose URLMinify?
-      </Typography>
+const FEATURES = [
+  { icon: <SpeedIcon />, title: "Super fast", desc: "High-speed infrastructure for instant redirects." },
+  { icon: <SecurityIcon />, title: "Safe and secure", desc: "Every link is served over HTTPS." },
+  { icon: <AutoFixHighIcon />, title: "Smart suggestions", desc: "Readable, unique aliases generated for you." },
+  { icon: <UpdateIcon />, title: "Link history", desc: "Track and manage every short URL anytime." },
+];
 
-      <Grid container spacing={2} width={"100%"} sx={{display : "flex" , justifyContent:"space-between"}}>
-        <Feature
-          icon={<SpeedIcon sx={{ fontSize: 40 }} />}
-          title="Super Fast"
-          desc="Built on high-speed infrastructure for instant redirection."
-          color="#3b82f6"
-        />
+const STEPS = ["Paste your link", "Get a short URL", "Share it and track clicks"];
 
-        <Feature
-          icon={<SecurityIcon sx={{ fontSize: 40 }} />}
-          title="Safe & Secure"
-          desc="Your links are encrypted and protected with HTTPS."
-          color="#9c27b0"
-        />
-
-        
-      </Grid>
-      <Grid container spacing={2} width={"100%"} mt={6}  sx={{display : "flex" , justifyContent:"space-between"}}>
-        <Feature
-          icon={<AutoFixHighIcon sx={{ fontSize: 40 }} />}
-          title="Smart Suggestions"
-          desc="Auto-generates readable, unique aliases using AI."
-          color="#f59e0b"
-        />
-
-        <Feature
-          icon={<UpdateIcon sx={{ fontSize: 40 }} />}
-          title="Link History"
-          desc="Track and manage all your shortened URLs anytime."
-          color="#10b981"
-        />
-      </Grid>
+const Features = () => (
+  <Box component="section" sx={{ maxWidth: 1100, mx: "auto", width: "100%", px: { xs: 2, md: 4 }, py: { xs: 6, md: 9 } }}>
+    <Typography variant="h4" component="h2" align="center" sx={{ mb: 4, fontSize: { xs: 24, md: 30 } }}>
+      Why choose URLMinify?
+    </Typography>
+    <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(4, 1fr)" } }}>
+      {FEATURES.map(({ icon, title, desc }) => (
+        <Card key={title} sx={{ p: 3 }}>
+          <Box
+            sx={{
+              width: 44, height: 44, borderRadius: "12px", mb: 2,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              bgcolor: "action.selected", color: "primary.main",
+            }}
+          >
+            {icon}
+          </Box>
+          <Typography component="h3" sx={{ fontWeight: 700, mb: 0.5 }}>{title}</Typography>
+          <Typography variant="body2" color="text.secondary">{desc}</Typography>
+        </Card>
+      ))}
     </Box>
-  );
-};
 
-const Feature = ({ icon, title, desc, color }) => (
-  <Grid item xs={12} sm={6} md={3} width={"45%"} >
-    <Card
-      sx={{
-        p: 4,
-        textAlign: "center",
-        borderRadius: 4,
-        background: "rgba(255,255,255,0.75)",
-        backdropFilter: "blur(12px)",
-        boxShadow: "0 8px 25px rgba(0,0,0,0.08)",
-        transition: "all 0.3s ease",
-        "&:hover": {
-          transform: "translateY(-6px)",
-          boxShadow: "0 16px 35px rgba(0,0,0,0.15)",
-        },
-      }}
-    >
-      <Box
-        sx={{
-          width: 60,
-          height: 60,
-          borderRadius: "50%",
-          background: `${color}15`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          margin: "0 auto 16px auto",
-          color: color,
-        }}
-      >
-        {icon}
-      </Box>
-
-      <Typography fontWeight={600} sx={{ mb: 1 }}>
-        {title}
-      </Typography>
-
-      <Typography variant="body2" color="text.secondary">
-        {desc}
-      </Typography>
-    </Card>
-  </Grid>
+    <Typography variant="h4" component="h2" align="center" sx={{ mt: 9, mb: 4, fontSize: { xs: 24, md: 30 } }}>
+      How it works
+    </Typography>
+    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, textAlign: "center" }}>
+      {STEPS.map((step, i) => (
+        <Box key={step}>
+          <Box
+            sx={{
+              width: 44, height: 44, borderRadius: "50%", mx: "auto", mb: 1.5,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              bgcolor: "primary.main", color: "primary.contrastText", fontWeight: 700,
+            }}
+          >
+            {i + 1}
+          </Box>
+          <Typography sx={{ fontWeight: 600 }}>{step}</Typography>
+        </Box>
+      ))}
+    </Box>
+  </Box>
 );
 
 export default Features;

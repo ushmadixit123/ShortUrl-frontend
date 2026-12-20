@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import Brand from "../components/Brand";
 import {
   AppBar, Avatar, Box, Button, Drawer, IconButton, List, ListItemButton,
-  ListItemIcon, ListItemText, Toolbar, Tooltip, Typography, useMediaQuery,
+  ListItemIcon, ListItemText, Toolbar, Tooltip, useMediaQuery,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import DashboardOutlined from "@mui/icons-material/DashboardOutlined";
